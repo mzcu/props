@@ -1,0 +1,54 @@
+# Production configuration. Secrets come from the environment only:
+# DB_PASSWORD, WEBSVC_ADMINTOKENS, PAYMENTS_TOKEN, REDIS_URL, and the signing
+# key from a mounted file.
+# The pod sets enableServiceLinks: false: a Service named websvc-database
+# would inject WEBSVC_DATABASE_PORT=tcp://..., which Database.Port reads.
+environment: prod
+region: eu-west-1
+
+server:
+  listen: 0.0.0.0:8443
+  maxBodyBytes: 512KiB
+  trustedProxies: [10.0.0.0/8]
+  tls:
+    certFile: /etc/webservice/tls/tls.crt
+    keyFile: /etc/webservice/tls/tls.key
+
+database:
+  host: orders-db.prod.internal
+  name: orders
+  user: orders_app
+  connMaxLifetime: 1h
+
+cache:
+  ttl: 1m
+
+jwt:
+  keyID: 2026-11
+  keyFile: /etc/webservice/jwt/key
+
+telemetry:
+  otlpEndpoint: otel-collector.observability:4317
+
+upstreams:
+  inventory:
+    url: http://inventory.prod.internal
+    timeout: 300ms
+    retries: 3
+  payments:
+    url: https://payments.example.com
+    timeout: 5s
+    tokenEnv: PAYMENTS_TOKEN
+
+routes:
+  - path: /v1/stock/
+    upstream: inventory
+  - path: /v1/charges/
+    upstream: payments
+    methods: [GET, POST]
+
+features:
+  newCheckout: false
+
+corsOrigins: [https://shop.example.com, https://admin.example.com]
+rateLimitRPS: 50

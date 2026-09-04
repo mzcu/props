@@ -1,0 +1,47 @@
+# Development configuration. The database password comes from DB_PASSWORD.
+environment: dev
+region: local
+devMode: true
+
+server:
+  listen: 127.0.0.1:8080
+  readTimeout: 5s
+  writeTimeout: 15s
+  maxBodyBytes: 4MiB
+
+database:
+  host: localhost
+  name: orders
+  user: orders_app
+
+cache:
+  url: redis://localhost:6379/0
+
+jwt:
+  key: dev-only-signing-key-0123456789abcdef
+
+upstreams:
+  inventory:
+    url: http://localhost:7001
+    timeout: 500ms
+  payments:
+    url: https://payments.sandbox.example.com
+    retries: 0
+    token: sandbox-token
+    headers:
+      X-Client: webservice
+
+routes:
+  - path: /v1/stock/
+    upstream: inventory
+  - path: /v1/charges/
+    upstream: payments
+    methods: [GET, POST]
+    timeout: 10s
+
+features:
+  newCheckout: true
+  legacyExport: false
+
+corsOrigins: [http://localhost:3000]
+adminTokens: [dev-admin-token]
